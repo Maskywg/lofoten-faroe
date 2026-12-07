@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>法羅 × 羅弗敦群島 15 日｜2027 夏</title>
+<meta name="theme-color" content="#1d4560">
+<meta name="description" content="2027 夏季行程：挪威羅弗敦漁村、法羅群島健行、奧斯陸與哥本哈根。逐日景點、地圖、班機與行前提醒。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="法羅 × 羅弗敦群島 15 日">
+<meta property="og:description" content="2027 夏季行程：挪威羅弗敦漁村、法羅群島健行、奧斯陸與哥本哈根。逐日景點、地圖、班機與行前提醒。">
+<meta property="og:image" content="https://maskywg.github.io/lofoten-faroe/og-image.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:url" content="https://maskywg.github.io/lofoten-faroe/">
+<meta property="og:locale" content="zh_TW">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="法羅 × 羅弗敦群島 15 日">
+<meta name="twitter:description" content="2027 夏季行程：挪威羅弗敦漁村、法羅群島健行、奧斯陸與哥本哈根。逐日景點、地圖、班機與行前提醒。">
+<meta name="twitter:image" content="https://maskywg.github.io/lofoten-faroe/og-image.jpg">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet-polylinedecorator@1.6.0/dist/leaflet.polylineDecorator.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600&family=Noto+Sans+TC:wght@300;400;500&display=swap');
+
+  :root {
+    --bg: #f7f8f6;
+    --card: #ffffff;
+    --border: #dde3e2;
+    --text: #201a14;
+    --muted: #6b6055;
+    --hint: #a89a8a;
+    --blue: #1d4560;
+    --blue-light: #e6eef4;
+    --blue-mid: #bcd3e3;
+    --star-bg: #e6eef4;
+    --star: #1d4560;
+    --heritage-bg: #f5ecd8;
+    --heritage: #8a6a2a;
+    --radius: 12px;
+    --radius-sm: 8px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Noto Sans TC', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  header {
+    background: var(--blue);
+    color: white;
+    padding: 2.5rem 1.5rem 2rem;
+    text-align: center;
+  }
+
+  header h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(1.3rem, 4vw, 2rem);
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    margin-bottom: 0.5rem;
+  }
+
+  header p {
+    font-size: 0.85rem;
+    opacity: 0.8;
+    letter-spacing: 0.06em;
+  }
+
+  header .lede {
+    max-width: 560px;
+    margin: 0.9rem auto 0;
+    font-size: 0.8rem;
+    line-height: 1.9;
+    opacity: 0.72;
+    font-weight: 300;
+  }
+
+  .legend {
+    display: flex;
+    gap: 16px;
+    justify-content: center;
+    flex-wrap: wrap;
+    padding: 1rem 1.5rem;
+    background: white;
+    border-bottom: 1px solid var(--border);
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .legend-item { display: flex; align-items: center; gap: 5px; }
+
+  .badge {
+    font-size: 11px;
+    font-weight: 500;
+    padding: 2px 8px;
+    border-radius: 20px;
+    white-space: nowrap;
+    display: inline-block;
+  }
+  .badge.star { background: var(--star-bg); color: var(--star); }
+  .badge.dot { background: #f0ede8; color: var(--muted); }
+  .badge.heritage { background: var(--heritage-bg); color: var(--heritage); }
+
+  main {
+    max-width: 800px;
+    margin: 0 auto;
+    padding: 1.5rem 1rem 3rem;
+  }
+
+  .day-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    margin-bottom: 10px;
+    overflow: hidden;
+    transition: box-shadow 0.2s;
+  }
+
+  .day-card:hover { box-shadow: 0 2px 12px rgba(0,0,0,0.06); }
+
+  .day-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 13px 16px;
+    cursor: pointer;
+    user-select: none;
+    transition: background 0.15s;
+  }
+
+  .day-header:hover { background: #faf8f5; }
+
+  .day-num {
+    background: var(--blue-light);
+    color: var(--blue);
+    border-radius: var(--radius-sm);
+    font-size: 11px;
+    font-weight: 500;
+    padding: 3px 8px;
+    white-space: nowrap;
+    min-width: 46px;
+    text-align: center;
+    flex-shrink: 0;
+  }
+
+  .day-date {
+    font-size: 12px;
+    color: var(--blue);
+    font-weight: 500;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .flag { font-size: 14px; flex-shrink: 0; }
+
+  .day-title-wrap { flex: 1; min-width: 0; }
+
+  .day-zh {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text);
+    line-height: 1.3;
+  }
+
+  .day-en {
+    font-size: 11px;
+    color: var(--hint);
+    margin-top: 1px;
+  }
+
+  .day-country {
+    font-size: 11px;
+    color: var(--muted);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .chevron {
+    font-size: 10px;
+    color: var(--hint);
+    transition: transform 0.25s;
+    flex-shrink: 0;
+  }
+
+  .chevron.open { transform: rotate(90deg); }
+
+  .day-body {
+    display: none;
+    padding: 0 16px 14px;
+    border-top: 1px solid var(--border);
+  }
+
+  .day-body.open { display: block; }
+
+  .section { margin-top: 12px; }
+
+  .section-label {
+    font-size: 10px;
+    font-weight: 500;
+    color: var(--hint);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 7px;
+  }
+
+  .spots { display: flex; flex-direction: column; gap: 8px; }
+
+  .spot-item { display: flex; flex-direction: column; gap: 4px; }
+
+  .spot-tag {
+    font-size: 12px;
+    padding: 4px 10px;
+    border-radius: 20px;
+    display: inline-block;
+    line-height: 1.5;
+    max-width: fit-content;
+  }
+
+  .spot-tag.star { background: var(--star-bg); color: var(--star); }
+  .spot-tag.heritage { background: var(--heritage-bg); color: var(--heritage); }
+  .spot-tag.dot { background: #f0ede8; color: var(--text); border: 1px solid var(--border); }
+
+  .link-row {
+    display: flex;
+    gap: 5px;
+    flex-wrap: wrap;
+    padding-left: 4px;
+  }
+
+  .link-btn {
+    font-size: 11px;
+    padding: 2px 9px;
+    border-radius: 20px;
+    text-decoration: none;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    background: white;
+    transition: all 0.15s;
+  }
+
+  .link-btn:hover {
+    background: var(--bg);
+    color: var(--text);
+    border-color: var(--hint);
+  }
+
+  .link-btn.official {
+    background: var(--blue-light);
+    color: var(--blue);
+    border-color: var(--blue-mid);
+  }
+
+  .link-btn.official:hover {
+    background: var(--blue-mid);
+  }
+
+  .link-btn.custom {
+    background: #fbe7ee;
+    color: #a13e63;
+    border-color: #eab8cb;
+    font-weight: 500;
+  }
+
+  .link-btn.custom:hover {
+    background: #f4c9da;
+  }
+
+  .meal-row {
+    display: flex;
+    gap: 16px;
+    font-size: 12px;
+    color: var(--muted);
+    flex-wrap: wrap;
+  }
+
+  .meal-item { display: flex; gap: 5px; align-items: center; }
+  .meal-label { font-weight: 500; color: var(--hint); font-size: 11px; }
+
+  .hotel {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+
+  .note {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 10px;
+    padding: 8px 11px;
+    background: #faf8f5;
+    border-radius: var(--radius-sm);
+    border-left: 3px solid var(--blue-mid);
+    line-height: 1.6;
+  }
+
+  footer {
+    text-align: center;
+    padding: 2rem;
+    font-size: 12px;
+    color: var(--hint);
+  }
+
+  /* 特產區塊 */
+  .shopping-section {
+    margin-top: 12px;
+    background: #fffdf7;
+    border: 1px solid #e8dfc8;
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+  }
+
+  .shopping-title {
+    font-size: 11px;
+    font-weight: 500;
+    color: #8a6c2a;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .shopping-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .shopping-item {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .shopping-name {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text);
+  }
+
+  .shopping-desc {
+    font-size: 11px;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+
+  .shopping-tag {
+    display: inline-block;
+    font-size: 10px;
+    padding: 1px 6px;
+    border-radius: 10px;
+    margin-right: 3px;
+    margin-bottom: 2px;
+  }
+
+  .tag-food { background: #fef3e2; color: #9a5c00; border: 1px solid #f5d9a0; }
+  .tag-brand { background: #e8f0f8; color: #1a4a7a; border: 1px solid #b8d0e8; }
+  .tag-souvenir { background: #f0edf8; color: #5a3a8a; border: 1px solid #cfc0e8; }
+
+  /* 班機時刻表 */
+  .flight-section {
+    margin-top: 12px;
+    border: 1px solid #dde5e6;
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+  }
+  .flight-header {
+    background: #1d4560;
+    color: white;
+    font-size: 11px;
+    font-weight: 500;
+    padding: 6px 12px;
+    letter-spacing: 0.05em;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .flight-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+  }
+  .flight-table th {
+    background: #e6eef4;
+    color: #1d4560;
+    font-size: 10px;
+    font-weight: 500;
+    padding: 5px 10px;
+    text-align: left;
+    letter-spacing: 0.04em;
+    border-bottom: 1px solid #dde5e6;
+  }
+  .flight-table td {
+    padding: 8px 10px;
+    color: var(--text);
+    border-bottom: 1px solid #f0f4f2;
+    vertical-align: middle;
+  }
+  .flight-table tr:last-child td { border-bottom: none; }
+  .flight-no {
+    font-weight: 500;
+    color: #1d4560;
+    font-size: 13px;
+  }
+  .flight-time {
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--text);
+    letter-spacing: 0.02em;
+  }
+  .flight-city {
+    font-size: 10px;
+    color: var(--muted);
+    margin-top: 1px;
+  }
+  .flight-arrow {
+    color: var(--hint);
+    font-size: 14px;
+    padding: 0 4px;
+  }
+  .flight-dur {
+    font-size: 11px;
+    color: var(--muted);
+    background: #f7f5f0;
+    padding: 2px 7px;
+    border-radius: 10px;
+  }
+  .flight-label {
+    font-size: 10px;
+    background: #1d4560;
+    color: white;
+    padding: 2px 6px;
+    border-radius: 4px;
+    white-space: nowrap;
+  }
+
+  .day-map { height: 280px; border-radius: 8px; margin-top: 10px; border: 1px solid var(--border); }
+  .wrap { max-width:800px; margin:1.2rem auto 0; padding:0 1rem; }
+  .card { background:#fff; border:1px solid var(--border); border-radius:12px; overflow:hidden; }
+  .card-h { background:var(--blue); color:#fff; padding:12px 16px; font-size:14px; font-weight:500; }
+  .card-b { padding:12px 16px; font-size:12px; color:var(--muted); line-height:1.8; }
+  .card-b h3 { font-size:13px; color:var(--text); margin-top:10px; }
+  .card-b h3:first-child { margin-top:0; }
+  .card-b a { color:var(--blue); }
+  .scroll { overflow-x:auto; }
+  .date-bar { text-align:center; font-size:12px; color:var(--muted); }
+  .date-bar input { font:inherit; padding:4px 8px; border:1px solid var(--border); border-radius:8px; background:#fff; margin-left:6px; }
+  .flight-section { overflow-x:auto; }
+  .rate-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:12px; }
+  .rate-grid input { width:100%; font:inherit; padding:5px 8px; border:1px solid var(--border); border-radius:8px; margin-top:6px; }
+  @media (max-width:560px) { .day-country { display:none; } .day-header { gap:6px; padding:12px 10px; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>風從兩座群島吹來</h1>
+  <p>法羅群島 × 羅弗敦群島 15 日 ・ 2027 年 6–8 月中</p>
+  <p class="lede">一邊是北極圈裡拔海而起的花崗岩峰與紅色漁屋，一邊是北大西洋上的草坡、鳥崖與海鸚。中間以奧斯陸相連，最後在哥本哈根的彩色運河收尾。</p>
+</header>
+<div class="legend">
+  <div class="legend-item"><span class="badge star">★ 重點</span> 含門票／體驗／健行</div>
+  <div class="legend-item"><span class="badge dot">◎ 參觀</span> 下車參觀／漫步／車覽</div>
+  <div class="legend-item">⚠️ 體力或天候要留意</div>
+</div>
+
+<div class="wrap"><div class="card">
+  <div class="card-h">🗺️ 行程路線總覽（圓圈數字＝住幾晚）</div>
+  <div id="overview-map" style="height:420px"></div>
+  <div class="card-b">哈斯塔 1 晚 → 羅弗敦漁屋 2 晚 → 斯沃爾韋爾 2 晚 → 奧斯陸 1 晚 → 托爾斯港 3 晚 → 克拉克斯維克 2 晚 → 哥本哈根 1 晚，另有機上 2 夜。</div>
+</div></div>
+
+<div class="wrap"><div class="card">
+  <div class="card-h">☀️ 挑出發日前先看</div>
+  <div class="card-b">
+    <h3>永晝</h3>羅弗敦的午夜太陽大約是 5 月底到 7 月中；8 月出發看不到。
+    <h3>海鸚</h3>法羅的海鸚大約 4 月下旬到 8 月初在崖上築巢；太晚出發可能已經離巢。
+    <h3>衣著</h3>群島夏天高溫常只有 10–15°C，風大雨多：防風防水外套、保暖中層、防水登山鞋、登山杖、毛帽手套。
+  </div>
+</div></div>
+
+<div class="wrap"><div class="card">
+  <div class="card-h">💱 即時匯率（法羅克朗與丹麥克朗等值）</div>
+  <div class="card-b"><div id="rate-body" class="rate-grid">載入中…</div><div id="rate-footer" style="font-size:10px;margin-top:8px"></div></div>
+</div></div>
+
+<div class="wrap date-bar"><label>填入出發日，每天自動帶日期<input type="date" id="start" min="2027-05-01" max="2027-09-30"></label></div>
+
+<main id="app"></main>
+
+<div class="wrap"><div class="card">
+  <div class="card-h">🥾 四段要走路的行程</div>
+  <div class="card-b">
+    <h3>Day 5 Reinebringen（最吃力）</h3>石階單程約 1 公里、爬升約 450 公尺。
+    <h3>Day 9 Sørvágsvatn（輕健行）</h3>湖畔草地到海崖，崖邊無護欄。
+    <h3>Day 10 Mykines（4–6 小時）</h3>需搭船，風浪大會停航；燈塔段開放狀況要先確認。
+    <h3>Day 12 Kallur 燈塔（2–3 小時）</h3>往返約 5 公里、爬升約 200 公尺，泥濘、部分路段貼崖。
+  </div>
+</div></div>
+
+<div class="wrap"><div class="card">
+  <div class="card-h">🗣️ 四句就夠用</div>
+  <div class="card-b scroll"><table class="flight-table">
+    <thead><tr><th>中文</th><th>挪威語</th><th>法羅語</th><th>丹麥語</th></tr></thead>
+    <tbody>
+      <tr><td>你好</td><td>Hei</td><td>Hey</td><td>Hej</td></tr>
+      <tr><td>謝謝</td><td>Takk</td><td>Takk fyri</td><td>Tak</td></tr>
+      <tr><td>不好意思</td><td>Unnskyld</td><td>Orsaka</td><td>Undskyld</td></tr>
+      <tr><td>乾杯</td><td>Skål</td><td>Skál</td><td>Skål</td></tr>
+    </tbody></table></div>
+</div></div>
+
+<div class="wrap"><div class="card">
+  <div class="card-h">📷 出門前看一眼天氣與路況</div>
+  <div class="card-b">
+    <a href="https://www.yr.no/en" target="_blank" rel="noopener">Yr 挪威氣象</a> ・
+    <a href="https://www.lv.fo/" target="_blank" rel="noopener">Landsverk 法羅道路局</a> ・
+    <a href="https://www.windy.com/zh-TW/" target="_blank" rel="noopener">Windy 風雨圖</a>
+  </div>
+</div></div>
+
+<footer>依 2027 年夏季團體行程表整理的個人行前筆記。班機、住宿、景點與步道開放狀況，一律以行前說明會與現場公告為準。氣溫為夏季概略值。</footer>
+<script>
+function openExt(url) { try { window.open(url,'_blank','noopener,noreferrer'); } catch(e) { location.href=url; } return false; }
+const WD=['日','一','二','三','四','五','六'];
+const days=[{"n": 1, "zh": "啟程向北", "en": "Taipei → Bangkok", "country": "台灣／泰國", "flag": "🇹🇼", "spots": [], "meals": {"早": "自理", "午": "自理", "晚": "自理"}, "hotel": "夜宿機上", "note": "傍晚由台北出發，於曼谷轉機。", "flights": [{"label": "去程 ①", "no": "TG635", "airline": "泰國航空", "from": "台北 TPE", "to": "曼谷 BKK", "dep": "18:50", "arr": "21:35", "duration": "3h 45m"}], "mapSpots": []}, {"n": 2, "zh": "奧斯陸的雕像與紅磚，飛進北極圈", "en": "Oslo → Harstad / Narvik", "country": "挪威", "flag": "🇳🇴", "spots": [{"n": "◎維格蘭雕刻公園 Vigeland", "type": "dot", "ll": [59.927, 10.7008], "links": [{"t": "✨ 深讀：維格蘭雕塑公園", "u": "https://maskywg.github.io/vigeland/", "c": true}, {"t": "📍 地圖", "u": "https://maps.google.com/?q=Vigelandsparken"}]}, {"n": "◎奧斯陸市政廳 Rådhuset", "type": "dot", "ll": [59.9119, 10.7336], "links": [{"t": "📍 地圖", "u": "https://maps.google.com/?q=Oslo+City+Hall"}]}], "meals": {"早": "機上", "午": "北歐風味", "晚": "搭機時段，自理"}, "hotel": ["Scandic Harstad", "Quality Hotel Harstad", "Thon Hotel Harstad"], "note": "清晨抵達奧斯陸，市區參觀後搭國內線北上。諾貝爾和平獎每年 12 月 10 日就在市政廳頒發。", "flights": [{"label": "去程 ②", "no": "TG954", "airline": "泰國航空", "from": "曼谷 BKK", "to": "奧斯陸 OSL", "dep": "00:05", "arr": "07:25", "duration": "12h 20m"}, {"label": "國內線", "no": "待公布", "airline": "—", "from": "奧斯陸", "to": "哈斯塔／納維克", "dep": "—", "arr": "—", "duration": "—"}], "mapSpots": [{"name": "◎維格蘭雕刻公園 Vigeland", "lat": 59.927, "lon": 10.7008}, {"name": "◎奧斯陸市政廳 Rådhuset", "lat": 59.9119, "lon": 10.7336}, {"name": "🏨 Harstad", "lat": 68.7986, "lon": 16.5415}]}, {"n": 3, "zh": "沿 E10 走到路的盡頭", "en": "Nusfjord & Å", "country": "羅弗敦", "flag": "🇳🇴", "spots": [{"n": "★努斯峽灣漁村 Nusfjord", "type": "star", "ll": [68.0347, 13.3486], "links": [{"t": "✨ 深讀：北歐木屋的紅與黃", "u": "https://maskywg.github.io/falu-red-ochre/", "c": true}, {"t": "官網", "u": "https://nusfjord.com/", "o": true}, {"t": "📍 地圖", "u": "https://maps.google.com/?q=Nusfjord"}]}, {"n": "◎奧鎮 Å i Lofoten", "type": "dot", "ll": [67.8795, 12.9832], "links": [{"t": "📍 地圖", "u": "https://maps.google.com/?q=Å+i+Lofoten"}]}], "meals": {"早": "飯店", "午": "北歐風味", "晚": "北歐風味"}, "hotel": ["Eliassen Rorbuer", "Reine Rorbuer", "Live Lofoten Hotel"], "note": "E10 公路貫穿羅弗敦。Å 是挪威字母表的最後一個字母，這個小村也正好在公路南端。努斯峽灣是群島保存最完整的老漁村之一。今晚起住兩晚漁屋（rorbu）。", "mapSpots": [{"name": "★努斯峽灣漁村 Nusfjord", "lat": 68.0347, "lon": 13.3486}, {"name": "◎奧鎮 Å i Lofoten", "lat": 67.8795, "lon": 12.9832}]}, {"n": 4, "zh": "出海撈蟹，翡翠色的海灘", "en": "Crab Safari, Salmon Farm & Haukland", "country": "羅弗敦", "flag": "🇳🇴", "spots": [{"n": "★海撈麵包蟹 RIB Crab Safari", "type": "star", "ll": null, "links": [{"t": "📍 地圖", "u": "https://maps.google.com/?q=Lofoten+crab+safari"}]}, {"n": "★鮭魚海上養殖場 Salmon Farm", "type": "star", "ll": null, "links": [{"t": "📍 地圖", "u": "https://maps.google.com/?q=Lofoten+salmon+farm+visit"}]}, {"n": "◎豪克蘭海灘 Haukland", "type": "dot", "ll": [68.1976, 13.5273], "links": [{"t": "📍 地圖", "u": "https://maps.google.com/?q=Haukland+Beach"}]}], "meals": {"早": "飯店", "午": "麵包蟹料理", "晚": "漁屋料理"}, "hotel": ["Eliassen Rorbuer", "Reine Rorbuer", "Live Lofoten Hotel"], "note": "快艇出海要換防寒衣，容易暈船者先備藥。", "mapSpots": [{"name": "◎豪克蘭海灘 Haukland", "lat": 68.1976, "lon": 13.5273}]}, {"n": 5, "zh": "登高看雷訥，走進維京長屋", "en": "Reine, Lofotr & Kabelvåg", "country": "羅弗敦", "flag": "🇳🇴", "spots": [{"n": "◎雷訥 Reine", "type": "dot", "ll": [67.9324, 13.0892], "links": [{"t": "📍 地圖", "u": "https://maps.google.com/?q=Reine+Lofoten"}]}, {"n": "★Reinebringen 雷訥脊山步道", "type": "star", "ll": [67.9277, 13.0745], "links": [{"t": "Visit Lofoten 步道說明", "u": "https://visitlofoten.com/en/reinebringen", "o": true}, {"t": "📍 地圖", "u": "https://maps.google.com/?q=Reinebringen"}]}, {"n": "★羅弗敦維京博物館 Lofotr", "type": "star", "ll": [68.2447, 13.7517], "links": [{"t": "官網", "u": "https://www.lofotr.no/", "o": true}, {"t": "📍 地圖", "u": "https://maps.google.com/?q=Lofotr+Viking+Museum"}]}, {"n": "◎卡伯爾沃格 Kabelvåg・Vågan 教堂", "type": "dot", "ll": [68.2154, 14.4963], "links": [{"t": "📍 地圖", "u": "https://maps.google.com/?q=Vågan+Church"}]}], "meals": {"早": "飯店", "午": "北歐風味", "晚": "北歐風味"}, "hotel": ["Thon Hotel Svolvær", "Scandic Svolvær", "Thon Hotel Lofoten"], "note": "⚠️ Reinebringen 是石階陡坡：單程約 1 公里、爬升約 450 公尺、近 2,000 階，不是輕鬆步道，下雨或膝蓋不適請量力。維京博物館依出土的 83 公尺長屋原尺寸重建。Vågan 教堂是 1898 年的大型木教堂，約可容 1,200 人。", "mapSpots": [{"name": "◎雷訥 Reine", "lat": 67.9324, "lon": 13.0892}, {"name": "★Reinebringen 雷訥脊山步道", "lat": 67.9277, "lon": 13.0745}, {"name": "★羅弗敦維京博物館 Lofotr", "lat": 68.2447, "lon": 13.7517}, {"name": "◎卡伯爾沃格 Kabelvåg・Vågan 教堂", "lat": 68.2154, "lon": 14.4963}]}, {"n": 6, "zh": "駛入山妖的窄門", "en": "Trollfjord & Henningsvær", "country": "羅弗敦", "flag": "🇳🇴", "spots": [{"n": "★精靈峽灣遊船 Trollfjord", "type": "star", "ll": [68.3653, 14.937], "links": [{"t": "📍 地圖", "u": "https://maps.google.com/?q=Trollfjorden"}]}, {"n": "◎亨寧斯韋爾 Henningsvær", "type": "dot", "ll": [68.1546, 14.2019], "links": [{"t": "📍 地圖", "u": "https://maps.google.com/?q=Henningsvær"}]}, {"n": "◎斯沃爾韋爾 Svolvær", "type": "dot", "ll": [68.2342, 14.5683], "links": [{"t": "📍 地圖", "u": "https://maps.google.com/?q=Svolvær"}]}], "meals": {"早": "飯店", "午": "北歐風味", "晚": "北歐風味"}, "hotel": ["Thon Hotel Svolvær", "Scandic Svolvær", "Thon Hotel Lofoten"], "note": "峽灣入口只有約 100 公尺寬，留意天上的白尾海鵰。", "mapSpots": [{"name": "★精靈峽灣遊船 Trollfjord", "lat": 68.3653, "lon": 14.937}, {"name": "◎亨寧斯韋爾 Henningsvær", "lat": 68.1546, "lon": 14.2019}, {"name": "◎斯沃爾韋爾 Svolvær", "lat": 68.2342, "lon": 14.5683}]}, {"n": 7, "zh": "告別群島，回到峽灣之城", "en": "Lofoten → Oslo", "country": "挪威", "flag": "🇳🇴", "spots": [{"n": "◎卡爾約翰大道 Karl Johans gate", "type": "dot", "ll": [59.913, 10.74], "links": [{"t": "📍 地圖", "u": "https://maps.google.com/?q=Karl+Johans+gate"}]}, {"n": "◎奧斯陸歌劇院 Operahuset", "type": "dot", "ll": [59.9075, 10.7531], "links": [{"t": "官網", "u": "https://www.operaen.no/", "o": true}, {"t": "📍 地圖", "u": "https://maps.google.com/?q=Oslo+Opera+House"}]}], "meals": {"早": "簡易餐盒", "午": "搭機時段，自理", "晚": "三道式料理"}, "hotel": ["Thon Hotel Opera Oslo", "Clarion Hotel Oslo", "Clarion Hotel The Hub Oslo"], "note": "歌劇院的白色斜屋頂可以直接走上去看港灣。", "flights": [{"label": "國內線", "no": "待公布", "airline": "—", "from": "哈斯塔／納維克", "to": "奧斯陸", "dep": "—", "arr": "—", "duration": "—"}], "mapSpots": [{"name": "◎卡爾約翰大道 Karl Johans gate", "lat": 59.913, "lon": 10.74}, {"name": "◎奧斯陸歌劇院 Operahuset", "lat": 59.9075, "lon": 10.7531}]}, {"n": 8, "zh": "草皮屋頂下的千年議會", "en": "Oslo → Tórshavn", "country": "法羅群島", "flag": "🇫🇴", "spots": [{"n": "◎Tinganes 古議會區・Reyn 老城", "type": "dot", "ll": [62.0085, -6.7716], "links": [{"t": "📍 地圖", "u": "https://maps.google.com/?q=Tinganes+Tórshavn"}]}, {"n": "◎托爾斯港大教堂 Dómkirkjan", "type": "dot", "ll": [62.0093, -6.771], "links": [{"t": "📍 地圖", "u": "https://maps.google.com/?q=Tórshavn+Cathedral"}]}, {"n": "◎Skansin 砲台與燈塔", "type": "dot", "ll": [62.0125, -6.766], "links": [{"t": "📍 地圖", "u": "https://maps.google.com/?q=Skansin+Tórshavn"}]}, {"n": "◎Kongaminnið 國王紀念碑觀景台", "type": "dot", "ll": [62.01, -6.785], "links": [{"t": "📍 地圖", "u": "https://maps.google.com/?q=Kongaminnið+Tórshavn"}]}], "meals": {"早": "飯店", "午": "三道式午餐", "晚": "西式風味"}, "hotel": ["Hilton Garden Inn Faroe Islands", "Hotel Føroyar"], "note": "Tinganes 的議會傳統可追溯到維京時代，今天仍是政府辦公處，紅木屋之間可以直接散步。", "flights": [{"label": "區間", "no": "待公布", "airline": "—", "from": "奧斯陸", "to": "法羅 Vágar FAE", "dep": "—", "arr": "—", "duration": "—"}], "mapSpots": [{"name": "◎Tinganes 古議會區・Reyn 老城", "lat": 62.0085, "lon": -6.7716}, {"name": "◎托爾斯港大教堂 Dómkirkjan", "lat": 62.0093, "lon": -6.771}, {"name": "◎Skansin 砲台與燈塔", "lat": 62.0125, "lon": -6.766}, {"name": "◎Kongaminnið 國王紀念碑觀景台", "lat": 62.01, "lon": -6.785}]}, {"n": 9, "zh": "鳥崖之下，懸在海上的湖", "en": "Vestmanna & Sørvágsvatn", "country": "法羅群島", "flag": "🇫🇴", "spots": [{"n": "★Vestmanna 鳥崖遊船", "type": "star", "ll": [62.156, -7.167], "links": [{"t": "📍 地圖", "u": "https://maps.google.com/?q=Vestmanna+sea+cliffs+boat+tour"}]}, {"n": "★海上懸湖 Sørvágsvatn 健行", "type": "star", "ll": [62.0357, -7.221], "links": [{"t": "📍 地圖", "u": "https://maps.google.com/?q=Sørvágsvatn"}]}, {"n": "◎奴隸懸崖 Trælanípa", "type": "dot", "ll": [62.0225, -7.223], "links": [{"t": "📍 地圖", "u": "https://maps.google.com/?q=Trælanípa"}]}], "meals": {"早": "飯店", "午": "三道式午餐", "晚": "三道式晚餐"}, "hotel": ["Hilton Garden Inn Faroe Islands", "Hotel Føroyar"], "note": "遊船約 1.5–2 小時。「懸湖」是視角造成的錯覺；Trælanípa 高約 142 公尺，崖邊沒有護欄，拍照請保持距離。", "mapSpots": [{"name": "★Vestmanna 鳥崖遊船", "lat": 62.156, "lon": -7.167}, {"name": "★海上懸湖 Sørvágsvatn 健行", "lat": 62.0357, "lon": -7.221}, {"name": "◎奴隸懸崖 Trælanípa", "lat": 62.0225, "lon": -7.223}]}, {"n": 10, "zh": "海鸚之島，與落進大西洋的瀑布", "en": "Mykines & Múlafossur", "country": "法羅群島", "flag": "🇫🇴", "spots": [{"n": "★米基內斯島 Mykines 健行", "type": "star", "ll": [62.1036, -7.6456], "links": [{"t": "渡輪時刻 SSL", "u": "https://www.ssl.fo/en/timetable/ferry/36-soervagur-mykines", "o": true}, {"t": "📍 地圖", "u": "https://maps.google.com/?q=Mykines+Faroe+Islands"}]}, {"n": "◎Gásadalur 村・Múlafossur 瀑布", "type": "dot", "ll": [62.1067, -7.434], "links": [{"t": "📍 地圖", "u": "https://maps.google.com/?q=Múlafossur"}]}], "meals": {"早": "飯店", "午": "健行餐盒", "晚": "三道式晚餐"}, "hotel": ["Hilton Garden Inn Faroe Islands", "Hotel Føroyar"], "note": "⚠️ 渡輪看天氣，停航並不少見。燈塔小島 Mykineshólmur 的步道，有旅遊指南載明 2026 夏季因坍方封閉；2027 是否開放尚未查到公告，出發前請向領隊確認。村子往山坡上仍可看海鸚。", "mapSpots": [{"name": "★米基內斯島 Mykines 健行", "lat": 62.1036, "lon": -7.6456}, {"name": "◎Gásadalur 村・Múlafossur 瀑布", "lat": 62.1067, "lon": -7.434}]}, {"n": 11, "zh": "峽灣、黑沙與草屋村落", "en": "Saksun, Fossá, Tjørnuvík & Eiði", "country": "法羅群島", "flag": "🇫🇴", "spots": [{"n": "★Saksun 農莊博物館 Dúvugarðar", "type": "star", "ll": [62.2489, -7.1756], "links": [{"t": "📍 地圖", "u": "https://maps.google.com/?q=Dúvugarðar+Saksun"}]}, {"n": "◎Fossá 瀑布", "type": "dot", "ll": [62.255, -7.09], "links": [{"t": "📍 地圖", "u": "https://maps.google.com/?q=Fossá+waterfall+Faroe"}]}, {"n": "◎Tjørnuvík 黑沙灘", "type": "dot", "ll": [62.2893, -7.1478], "links": [{"t": "📍 地圖", "u": "https://maps.google.com/?q=Tjørnuvík"}]}, {"n": "◎Eiði 村", "type": "dot", "ll": [62.2993, -7.0925], "links": [{"t": "📍 地圖", "u": "https://maps.google.com/?q=Eiði+Faroe+Islands"}]}], "meals": {"早": "飯店", "午": "三道式午餐", "晚": "飯店主廚料理"}, "hotel": ["KG Hotel Klaksvík"], "note": "Fossá 落差約 140 公尺，分兩層。Tjørnuvík 可遠眺「巨人與女巫」海蝕柱。", "mapSpots": [{"name": "★Saksun 農莊博物館 Dúvugarðar", "lat": 62.2489, "lon": -7.1756}, {"name": "◎Fossá 瀑布", "lat": 62.255, "lon": -7.09}, {"name": "◎Tjørnuvík 黑沙灘", "lat": 62.2893, "lon": -7.1478}, {"name": "◎Eiði 村", "lat": 62.2993, "lon": -7.0925}, {"name": "🏨 Klaksvík", "lat": 62.2266, "lon": -6.589}]}, {"n": 12, "zh": "長笛之島，世界盡頭的燈塔", "en": "Kalsoy: Kallur & Kópakonan", "country": "法羅群島", "flag": "🇫🇴", "spots": [{"n": "★Kallur 燈塔健行", "type": "star", "ll": [62.365, -6.79], "links": [{"t": "hiking.fo", "u": "https://hiking.fo/", "o": true}, {"t": "📍 地圖", "u": "https://maps.google.com/?q=Kallur+Lighthouse"}]}, {"n": "◎海豹女銅像 Kópakonan", "type": "dot", "ll": [62.3361, -6.765], "links": [{"t": "📍 地圖", "u": "https://maps.google.com/?q=Kópakonan+Mikladalur"}]}, {"n": "◎Klaksvík 港", "type": "dot", "ll": [62.2266, -6.589], "links": [{"t": "📍 地圖", "u": "https://maps.google.com/?q=Klaksvík+harbour"}]}], "meals": {"早": "飯店", "午": "健行餐盒", "晚": "三道式晚餐"}, "hotel": ["KG Hotel Klaksvík"], "note": "⚠️ Kallur 單程約 2.5 公里、往返 2–3 小時，泥地陡坡、部分貼近懸崖，請穿防水高筒登山鞋、帶登山杖。這裡也是《007 生死交戰》結局場景。", "mapSpots": [{"name": "★Kallur 燈塔健行", "lat": 62.365, "lon": -6.79}, {"name": "◎海豹女銅像 Kópakonan", "lat": 62.3361, "lon": -6.765}, {"name": "◎Klaksvík 港", "lat": 62.2266, "lon": -6.589}]}, {"n": 13, "zh": "回到童話的彩色運河", "en": "Faroe → Copenhagen", "country": "丹麥", "flag": "🇩🇰", "spots": [{"n": "◎新港 Nyhavn", "type": "dot", "ll": [55.6798, 12.5908], "links": [{"t": "✨ 深讀：安徒生", "u": "https://maskywg.github.io/andersen/", "c": true}, {"t": "📍 地圖", "u": "https://maps.google.com/?q=Nyhavn"}]}, {"n": "◎斯楚格步行街 Strøget", "type": "dot", "ll": [55.6786, 12.576], "links": [{"t": "📍 地圖", "u": "https://maps.google.com/?q=Strøget+Copenhagen"}]}], "meals": {"早": "飯店餐盒", "午": "搭機時段，自理", "晚": "中式合菜"}, "hotel": ["NH Collection Copenhagen", "Copenhagen Marriott Hotel", "Radisson Collection Royal Hotel Copenhagen"], "note": "安徒生曾住在新港 20 號，第一批童話就在那裡寫成。", "flights": [{"label": "區間", "no": "待公布", "airline": "—", "from": "法羅 Vágar FAE", "to": "哥本哈根 CPH", "dep": "—", "arr": "—", "duration": "—"}], "mapSpots": [{"name": "◎新港 Nyhavn", "lat": 55.6798, "lon": 12.5908}, {"name": "◎斯楚格步行街 Strøget", "lat": 55.6786, "lon": 12.576}]}, {"n": 14, "zh": "最後一個廣場，然後南返", "en": "Copenhagen → Bangkok", "country": "丹麥", "flag": "🇩🇰", "spots": [{"n": "◎哥本哈根市政廳 Rådhuset", "type": "dot", "ll": [55.6759, 12.5698], "links": [{"t": "📍 地圖", "u": "https://maps.google.com/?q=Copenhagen+City+Hall"}]}, {"n": "◎阿美琳堡王宮 Amalienborg", "type": "dot", "ll": [55.6841, 12.593], "links": [{"t": "📍 地圖", "u": "https://maps.google.com/?q=Amalienborg"}]}], "meals": {"早": "飯店", "午": "搭機手續，自理", "晚": "機上"}, "hotel": "夜宿機上", "note": "退稅需預留時間：護照、登機證、退稅單與商品放在好拿的地方。", "flights": [{"label": "回程 ①", "no": "TG951", "airline": "泰國航空", "from": "哥本哈根 CPH", "to": "曼谷 BKK", "dep": "14:25", "arr": "06:00+1", "duration": "10h 35m"}], "mapSpots": [{"name": "◎哥本哈根市政廳 Rådhuset", "lat": 55.6759, "lon": 12.5698}, {"name": "◎阿美琳堡王宮 Amalienborg", "lat": 55.6841, "lon": 12.593}, {"name": "✈ 哥本哈根機場", "lat": 55.618, "lon": 12.6508}]}, {"n": 15, "zh": "帶著風聲回家", "en": "Bangkok → Taipei", "country": "返程", "flag": "🇹🇼", "spots": [], "meals": {"早": "機上", "午": "機上", "晚": "自理"}, "hotel": "溫暖的家", "note": "返家後白天多曬太陽，幫助調整時差。", "flights": [{"label": "回程 ②", "no": "TG632", "airline": "泰國航空", "from": "曼谷 BKK", "to": "台北 TPE", "dep": "08:15", "arr": "13:05", "duration": "3h 50m"}], "mapSpots": []}];
+const shopping={"no": [{"tag": "food", "name": "鱈魚乾 Tørrfisk", "desc": "羅弗敦的代表物產，冬季捕撈後掛架風乾。肉類與生鮮不要帶回台灣，水產加工品請確認密封與入境規定。"}, {"tag": "souvenir", "name": "挪威毛衣與羊毛襪", "desc": "夏天在群島也用得上。"}], "fo": [{"tag": "souvenir", "name": "法羅羊毛織品", "desc": "傳統圖樣毛衣、毛帽，島上羊比人多。"}, {"tag": "souvenir", "name": "法羅郵票與海鸚紀念品", "desc": "托爾斯港市區可找到。"}], "dk": [{"tag": "brand", "name": "Royal Copenhagen・Georg Jensen", "desc": "瓷器與銀器，旗艦店在 Strøget 一帶。"}, {"tag": "food", "name": "丹麥奶酥餅乾", "desc": "好帶、好分送。"}]};
+const dayShoppingMap=Object.fromEntries(Object.entries({"4": "no", "6": "no", "8": "fo", "12": "fo", "13": "dk"}).map(([n,k])=>[n,shopping[k]]));
+const tagLabels={food:"🍴 食物",brand:"🛍 品牌",souvenir:"🎁 紀念品"};
+const dayTempMap={"2": [{"city": "奧斯陸／哈斯塔", "high": 18, "low": 10, "lat": 68.8, "lon": 16.54}], "3": [{"city": "羅弗敦", "high": 15, "low": 9, "lat": 68.15, "lon": 13.8}], "4": [{"city": "羅弗敦", "high": 15, "low": 9, "lat": 68.15, "lon": 13.8}], "5": [{"city": "羅弗敦", "high": 15, "low": 9, "lat": 68.15, "lon": 13.8}], "6": [{"city": "羅弗敦", "high": 15, "low": 9, "lat": 68.15, "lon": 13.8}], "7": [{"city": "奧斯陸", "high": 21, "low": 13, "lat": 59.91, "lon": 10.75}], "8": [{"city": "法羅群島", "high": 13, "low": 9, "lat": 62.01, "lon": -6.77}], "9": [{"city": "法羅群島", "high": 13, "low": 9, "lat": 62.01, "lon": -6.77}], "10": [{"city": "法羅群島", "high": 13, "low": 9, "lat": 62.01, "lon": -6.77}], "11": [{"city": "法羅群島", "high": 13, "low": 9, "lat": 62.01, "lon": -6.77}], "12": [{"city": "法羅群島", "high": 13, "low": 9, "lat": 62.01, "lon": -6.77}], "13": [{"city": "哥本哈根", "high": 21, "low": 14, "lat": 55.68, "lon": 12.57}], "14": [{"city": "哥本哈根", "high": 21, "low": 14, "lat": 55.68, "lon": 12.57}]};
+function renderHotel(h) {
+  if (!Array.isArray(h)) return `<span>${h}</span>`;
+  return h.map(n=>`<a href="https://maps.google.com/?q=${encodeURIComponent(n)}" target="_blank" rel="noopener noreferrer" style="color:var(--blue);text-decoration:none">${n} ↗</a>`).join(' 或 ')+' 或同級';
+}
+function render() {
+  const app = document.getElementById('app');
+  app.innerHTML = days.map((d, i) => {
+
+    let spotHTML = '';
+    if (d.spots && d.spots.length) {
+      const items = d.spots.map(s => {
+        const cls = `spot-tag ${s.type}`;
+        const coord = (s.ll ? {lat:s.ll[0], lon:s.ll[1]} : null);
+        const windyHTML = coord
+          ? `<a href="https://www.windy.com/zh-TW/?temp,${coord.lat},${coord.lon},9" target="_blank" rel="noopener noreferrer" onclick="return openExt(this.href)" style="margin-left:4px;font-size:11px;color:var(--blue);text-decoration:none;opacity:0.85">🌤 Windy ↗</a>`
+          : '';
+        const linksHTML = (s.links && s.links.length) || windyHTML
+          ? `<div class="link-row">${(s.links || []).map(l =>
+              `<a class="link-btn${l.c ? ' custom' : l.o ? ' official' : ''}" href="${l.u}" target="_blank" rel="noopener noreferrer" onclick="return openExt(this.href)">${l.t} ↗</a>`
+            ).join('')}${windyHTML}</div>`
+          : '';
+        return `<div class="spot-item"><span class="${cls}">${s.n}</span>${linksHTML}</div>`;
+      }).join('');
+      const mapDiv = d.mapSpots && d.mapSpots.length
+        ? `<div class="day-map" id="map-day${d.n}"></div>`
+        : '';
+      spotHTML = `<div class="section"><div class="section-label">景點 &amp; 連結</div><div class="spots">${items}</div>${mapDiv}</div>`;
+    }
+
+    const noteHTML = d.note
+      ? `<div class="note">${d.note}</div>`
+      : '';
+
+    const tempItems = dayTempMap[d.n];
+    let tempHTML = '';
+    if (tempItems && tempItems.length) {
+      const items = tempItems.map(t => {
+        const windyUrl = `https://www.windy.com/zh-TW/?temp,${t.lat},${t.lon},9`;
+        return `<div class="meal-item"><span class="meal-label">${t.city}</span>${t.high}°C / ${t.low}°C <a href="${windyUrl}" target="_blank" rel="noopener noreferrer" onclick="return openExt(this.href)" style="margin-left:4px;font-size:11px;color:var(--blue);text-decoration:none;opacity:0.85">🌤 Windy ↗</a></div>`;
+      }).join('');
+      tempHTML = `<div class="section"><div class="section-label">夏季概略氣溫（高／低）・點 Windy 看即時預報</div><div class="meal-row">${items}</div></div>`;
+    }
+
+    const shopItems = dayShoppingMap[d.n];
+    let shopHTML = '';
+    if (shopItems && shopItems.length) {
+      const items = shopItems.map(s => `
+        <div class="shopping-item">
+          <div class="shopping-name">
+            <span class="shopping-tag tag-${s.tag}">${tagLabels[s.tag]}</span>${s.name}
+          </div>
+          <div class="shopping-desc">${s.desc}</div>
+          ${s.links && s.links.length ? `<div class="link-row">${s.links.map(l => `<a class="link-btn${l.c ? ' custom' : l.o ? ' official' : ''}" href="${l.u}" target="_blank" rel="noopener noreferrer" onclick="return openExt(this.href)">${l.t} ↗</a>`).join('')}</div>` : ''}
+        </div>`).join('');
+      shopHTML = `<div class="shopping-section">
+        <div class="shopping-title">🛒 當地特產 &amp; 購物推薦</div>
+        <div class="shopping-grid">${items}</div>
+      </div>`;
+    }
+
+    let flightHTML = '';
+    if (d.flights && d.flights.length) {
+      const rows = d.flights.map(f => `
+        <tr>
+          <td><span class="flight-label">${f.label}</span></td>
+          <td class="flight-no">${f.no}</td>
+          <td style="color:var(--muted);font-size:11px">${f.airline}</td>
+          <td>
+            <span class="flight-time">${f.dep}</span>
+            <div class="flight-city">${f.from}</div>
+          </td>
+          <td class="flight-arrow">→</td>
+          <td>
+            <span class="flight-time">${f.arr}</span>
+            <div class="flight-city">${f.to}</div>
+          </td>
+          <td><span class="flight-dur">⏱ ${f.duration}</span></td>
+        </tr>`).join('');
+      flightHTML = `<div class="flight-section">
+        <div class="flight-header">✈ 班機資訊</div>
+        <table class="flight-table">
+          <thead><tr>
+            <th>區段</th><th>班次</th><th>航空</th>
+            <th>出發</th><th></th><th>抵達</th><th>飛行時間</th>
+          </tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>`;
+    }
+
+    return `<div class="day-card">
+      <div class="day-header" onclick="tog(${i})">
+        <span class="day-num">Day ${d.n}</span>
+        <span class="day-date" data-n="${d.n}"></span>
+        <span class="flag">${d.flag}</span>
+        <div class="day-title-wrap">
+          <div class="day-zh">${d.zh}</div>
+          <div class="day-en">${d.en}</div>
+        </div>
+        <span class="day-country">${d.country}</span>
+        <span class="chevron" id="ch${i}">▶</span>
+      </div>
+      <div class="day-body" id="bd${i}">
+        ${spotHTML}
+        ${tempHTML}
+        ${flightHTML}
+        <div class="section">
+          <div class="section-label">餐食</div>
+          <div class="meal-row">
+            <div class="meal-item"><span class="meal-label">早</span>${d.meals['早']}</div>
+            <div class="meal-item"><span class="meal-label">午</span>${d.meals['午']}</div>
+            <div class="meal-item"><span class="meal-label">晚</span>${d.meals['晚']}</div>
+          </div>
+        </div>
+        <div class="section">
+          <div class="section-label">住宿</div>
+          <div class="hotel" style="line-height:1.8">${renderHotel(d.hotel)}</div>
+        </div>
+        ${shopHTML}
+        ${noteHTML}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+const _leafletMaps = {};
+
+function initDayMap(dayN) {
+  const d = days.find(x => x.n === dayN);
+  if (!d || !d.mapSpots || _leafletMaps[dayN]) return;
+  const el = document.getElementById('map-day' + dayN);
+  if (!el) return;
+  const map = L.map(el, { scrollWheelZoom: false });
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+  }).addTo(map);
+  const markers = d.mapSpots.map((s, idx) => {
+    const icon = L.divIcon({
+      className: '',
+      html: `<div style="background:#1d4560;color:#fff;border-radius:50%;width:26px;height:26px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)">${idx + 1}</div>`,
+      iconSize: [26, 26], iconAnchor: [13, 13]
+    });
+    return L.marker([s.lat, s.lon], { icon }).addTo(map).bindPopup(`<b>${s.name}</b>`);
+  });
+
+  if (d.mapSpots.length > 1) {
+    const routeLatLngs = d.mapSpots.map(s => [s.lat, s.lon]);
+    const routeLine = L.polyline(routeLatLngs, {
+      color: '#1d4560', weight: 3, opacity: 0.6, dashArray: '1 8', lineCap: 'round'
+    }).addTo(map);
+    L.polylineDecorator(routeLine, {
+      patterns: [
+        { offset: '8%', repeat: '16%', symbol: L.Symbol.arrowHead({
+          pixelSize: 11, polygon: false,
+          pathOptions: { stroke: true, weight: 2.5, color: '#1d4560', opacity: 0.85 }
+        }) }
+      ]
+    }).addTo(map);
+  }
+
+  if (markers.length === 1) {
+    map.setView([markers[0].getLatLng().lat, markers[0].getLatLng().lng], 12);
+  } else if (markers.length > 1) {
+    map.fitBounds(L.featureGroup(markers).getBounds(), { padding: [24, 24] });
+  }
+  _leafletMaps[dayN] = map;
+}
+
+function tog(i) {
+  document.getElementById('bd' + i).classList.toggle('open');
+  document.getElementById('ch' + i).classList.toggle('open');
+  const dayN = days[i].n;
+  setTimeout(() => initDayMap(dayN), 50);
+}
+
+
+function showDates() {
+  const v=document.getElementById('start').value;
+  document.querySelectorAll('.day-date').forEach(el=>{
+    if (!v) { el.textContent=''; return; }
+    const [y,m,d]=v.split('-').map(Number);
+    const dt=new Date(y,m-1,d+Number(el.dataset.n)-1);
+    el.textContent=`${dt.getMonth()+1}/${dt.getDate()}（${WD[dt.getDay()]}）`;
+  });
+}
+const start=document.getElementById('start');
+try { start.value=localStorage.getItem('lf-start')||''; } catch(e) {}
+start.addEventListener('input',()=>{ try { localStorage.setItem('lf-start',start.value); } catch(e) {} showDates(); });
+
+function calc(input, rate) {
+  const v=parseFloat(input.value);
+  input.nextElementSibling.textContent = v>0 ? `≈ NT$ ${(v*rate).toLocaleString('zh-TW',{maximumFractionDigits:0})}` : '';
+}
+async function fetchRates() {
+  const body=document.getElementById('rate-body');
+  for (const u of ['https://latest.currency-api.pages.dev/v1/currencies/twd.json','https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/twd.json']) {
+    try {
+      const d=await (await fetch(u)).json();
+      body.innerHTML=[['nok','🇳🇴 挪威克朗 NOK'],['dkk','🇩🇰 丹麥／法羅克朗 DKK']].map(([c,label])=>{
+        const rate=1/d.twd[c];
+        return `<div><b>${label}</b><br>1 = NT$ ${rate.toFixed(2)}<input type="number" inputmode="decimal" placeholder="輸入金額" oninput="calc(this,${rate})"><div></div></div>`;
+      }).join('');
+      document.getElementById('rate-footer').textContent=`匯率日期 ${d.date}，僅供參考，實際以刷卡／換匯為準`;
+      return;
+    } catch(e) {}
+  }
+  body.textContent='暫時無法取得匯率';
+}
+function initOverviewMap() {
+  const stays=[
+    {name:"奧斯陸（抵達）",lat:59.9139,lon:10.7522,mark:'✈'},
+    {name:"哈斯塔 Day2",lat:68.7986,lon:16.5415,mark:1},
+    {name:"羅弗敦漁屋 Day3–4",lat:67.9324,lon:13.0892,mark:2},
+    {name:"斯沃爾韋爾 Day5–6",lat:68.2342,lon:14.5683,mark:2},
+    {name:"奧斯陸 Day7",lat:59.9139,lon:10.7522,mark:1},
+    {name:"托爾斯港 Day8–10",lat:62.0085,lon:-6.7716,mark:3},
+    {name:"克拉克斯維克 Day11–12",lat:62.2266,lon:-6.5890,mark:2},
+    {name:"哥本哈根 Day13",lat:55.6761,lon:12.5683,mark:1},
+  ];
+  const map=L.map('overview-map',{scrollWheelZoom:false});
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
+  const markers=stays.map((s,i)=>L.marker([s.lat,s.lon],{icon:L.divIcon({className:'',iconSize:[28,28],iconAnchor:[14,14],
+    html:`<div style="background:${i?'#1d4560':'#c0392b'};color:#fff;border-radius:50%;width:28px;height:28px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35)">${s.mark}</div>`})})
+    .bindPopup(`<b>${s.name}</b>`));
+  markers.forEach((m,i)=>{ if (i) m.addTo(map); });
+  L.polyline(stays.map(s=>[s.lat,s.lon]),{color:'#1d4560',weight:2.5,opacity:.6,dashArray:'2 8'}).addTo(map);
+  map.fitBounds(L.featureGroup(markers).getBounds(),{padding:[28,28]});
+}
+render();
+showDates();
+fetchRates();
+window.addEventListener('load',initOverviewMap);
+</script>
+</body>
+</html>
