@@ -454,6 +454,8 @@
   .date-bar { text-align:center; font-size:12px; color:var(--muted); }
   .date-bar input { font:inherit; padding:4px 8px; border:1px solid var(--border); border-radius:8px; background:#fff; margin-left:6px; }
   .flight-section { overflow-x:auto; }
+  .spk { font:inherit; font-size:13px; border:1px solid var(--border); background:#fff; border-radius:14px; padding:1px 7px; margin-left:4px; cursor:pointer; text-decoration:none; color:inherit; }
+  .spk:hover { background:var(--blue-light); }
   .rate-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:12px; }
   .rate-grid input { width:100%; font:inherit; padding:5px 8px; border:1px solid var(--border); border-radius:8px; margin-top:6px; }
   @media (max-width:560px) { .day-country { display:none; } .day-header { gap:6px; padding:12px 10px; } }
@@ -510,11 +512,12 @@
   <div class="card-b scroll"><table class="flight-table">
     <thead><tr><th>中文</th><th>挪威語</th><th>法羅語</th><th>丹麥語</th></tr></thead>
     <tbody>
-      <tr><td>你好</td><td>Hei</td><td>Hey</td><td>Hej</td></tr>
-      <tr><td>謝謝</td><td>Takk</td><td>Takk fyri</td><td>Tak</td></tr>
-      <tr><td>不好意思</td><td>Unnskyld</td><td>Orsaka</td><td>Undskyld</td></tr>
-      <tr><td>乾杯</td><td>Skål</td><td>Skál</td><td>Skål</td></tr>
-    </tbody></table></div>
+      <tr><td>你好</td><td>Hei <button class="spk" data-l="nb-NO" data-t="Hei" onclick="speak(this)" aria-label="播放 Hei">🔊</button></td><td>Hey <a class="spk" href="https://forvo.com/search/Hey/fo/" target="_blank" rel="noopener noreferrer" onclick="return openExt(this.href)" aria-label="Forvo 真人發音 Hey">🎧</a></td><td>Hej <button class="spk" data-l="da-DK" data-t="Hej" onclick="speak(this)" aria-label="播放 Hej">🔊</button></td></tr>
+      <tr><td>謝謝</td><td>Takk <button class="spk" data-l="nb-NO" data-t="Takk" onclick="speak(this)" aria-label="播放 Takk">🔊</button></td><td>Takk fyri <a class="spk" href="https://forvo.com/search/Takk%20fyri/fo/" target="_blank" rel="noopener noreferrer" onclick="return openExt(this.href)" aria-label="Forvo 真人發音 Takk fyri">🎧</a></td><td>Tak <button class="spk" data-l="da-DK" data-t="Tak" onclick="speak(this)" aria-label="播放 Tak">🔊</button></td></tr>
+      <tr><td>不好意思</td><td>Unnskyld <button class="spk" data-l="nb-NO" data-t="Unnskyld" onclick="speak(this)" aria-label="播放 Unnskyld">🔊</button></td><td>Orsaka <a class="spk" href="https://forvo.com/search/Orsaka/fo/" target="_blank" rel="noopener noreferrer" onclick="return openExt(this.href)" aria-label="Forvo 真人發音 Orsaka">🎧</a></td><td>Undskyld <button class="spk" data-l="da-DK" data-t="Undskyld" onclick="speak(this)" aria-label="播放 Undskyld">🔊</button></td></tr>
+      <tr><td>乾杯</td><td>Skål <button class="spk" data-l="nb-NO" data-t="Skål" onclick="speak(this)" aria-label="播放 Skål">🔊</button></td><td>Skál <a class="spk" href="https://forvo.com/search/Sk%C3%A1l/fo/" target="_blank" rel="noopener noreferrer" onclick="return openExt(this.href)" aria-label="Forvo 真人發音 Skál">🎧</a></td><td>Skål <button class="spk" data-l="da-DK" data-t="Skål" onclick="speak(this)" aria-label="播放 Skål">🔊</button></td></tr>
+    </tbody></table>
+    <div id="spk-note" style="font-size:11px;margin-top:8px;color:var(--muted)">🔊 用裝置內建語音唸（挪威語、丹麥語）；🎧 法羅語沒有可用的語音，連到 Forvo 聽當地人的錄音。</div></div>
 </div></div>
 
 <div class="wrap"><div class="card">
@@ -777,6 +780,22 @@ const start=document.getElementById('start');
 try { start.value=localStorage.getItem('lf-start')||''; } catch(e) {}
 start.addEventListener('input',()=>{ try { localStorage.setItem('lf-start',start.value); } catch(e) {} showDates(); });
 
+let voices=[];
+function loadVoices(){ voices=speechSynthesis.getVoices(); }
+if ('speechSynthesis' in window) { loadVoices(); speechSynthesis.onvoiceschanged=loadVoices; }
+function speak(btn) {
+  const note=document.getElementById('spk-note');
+  if (!('speechSynthesis' in window)) { note.textContent='這個瀏覽器不支援語音，請改用 Safari 或 Chrome。'; return; }
+  const lang=btn.dataset.l;
+  const prefixes=lang==='nb-NO'?['nb','no','nn']:['da'];
+  const norm=v=>v.lang.replace('_','-').toLowerCase();
+  const v=voices.find(x=>norm(x)===lang.toLowerCase())||voices.find(x=>prefixes.some(p=>norm(x).startsWith(p)));
+  if (!v) { note.textContent='這個裝置沒有'+(lang==='nb-NO'?'挪威語':'丹麥語')+'語音，無法播放。'; return; }
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(btn.dataset.t);
+  u.voice=v; u.lang=v.lang; u.rate=0.85;
+  speechSynthesis.speak(u);
+}
 function calc(input, rate) {
   const v=parseFloat(input.value);
   input.nextElementSibling.textContent = v>0 ? `≈ NT$ ${(v*rate).toLocaleString('zh-TW',{maximumFractionDigits:0})}` : '';
