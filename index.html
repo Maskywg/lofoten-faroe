@@ -18,9 +18,8 @@
 <meta name="twitter:title" content="法羅 × 羅弗敦群島 15 日">
 <meta name="twitter:description" content="2027 夏季行程：挪威羅弗敦漁村、法羅群島健行、奧斯陸與哥本哈根。逐日景點、地圖、班機與行前提醒。">
 <meta name="twitter:image" content="https://maskywg.github.io/lofoten-faroe/og-image.jpg">
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="https://unpkg.com/leaflet-polylinedecorator@1.6.0/dist/leaflet.polylineDecorator.js"></script>
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css" />
+<script src="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js"></script>
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600&family=Noto+Sans+TC:wght@300;400;500&display=swap');
 
@@ -459,6 +458,11 @@
   .rate-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:12px; }
   .rate-grid input { width:100%; font:inherit; padding:5px 8px; border:1px solid var(--border); border-radius:8px; margin-top:6px; }
   @media (max-width:560px) { .day-country { display:none; } .day-header { gap:6px; padding:12px 10px; } }
+  .tour-btn { margin-left:auto; font:inherit; font-size:11px; color:#fff; background:rgba(255,255,255,.16); border:1px solid rgba(255,255,255,.45); border-radius:14px; padding:3px 12px; cursor:pointer; white-space:nowrap; }
+  .tour-btn:hover { background:rgba(255,255,255,.3); }
+  .ml-badge { border-radius:50%; color:#fff; display:flex; align-items:center; justify-content:center; font-weight:700; border:2px solid #fff; box-shadow:0 2px 6px rgba(0,0,0,.35); cursor:pointer; font-family:'Noto Sans TC',sans-serif; }
+  .maplibregl-popup-content { font:13px 'Noto Sans TC',sans-serif; padding:8px 12px; border-radius:8px; }
+  .maplibregl-map { font-family:'Noto Sans TC',sans-serif; }
 </style>
 </head>
 <body>
@@ -474,9 +478,9 @@
 </div>
 
 <div class="wrap"><div class="card">
-  <div class="card-h">🗺️ 行程路線總覽（圓圈數字＝住幾晚）</div>
+  <div class="card-h" style="display:flex;align-items:center;gap:8px"><span>🗺️ 行程路線總覽（圓圈數字＝住幾晚）</span><button id="tour-btn" class="tour-btn" onclick="toggleTour(this)">▶ 空中導覽</button></div>
   <div id="overview-map" style="height:420px"></div>
-  <div class="card-b">哈斯塔 1 晚 → 羅弗敦漁屋 2 晚 → 斯沃爾韋爾 2 晚 → 奧斯陸 1 晚 → 托爾斯港 3 晚 → 克拉克斯維克 2 晚 → 哥本哈根 1 晚，另有機上 2 夜。</div>
+  <div class="card-b">哈斯塔 1 晚 → 羅弗敦漁屋 2 晚 → 斯沃爾韋爾 2 晚 → 奧斯陸 1 晚 → 托爾斯港 3 晚 → 克拉克斯維克 2 晚 → 哥本哈根 1 晚，另有機上 2 夜。地圖含地形陰影與 3D 山形，按住右鍵或兩指拖曳可旋轉、傾斜視角。</div>
 </div></div>
 
 <div class="wrap"><div class="card">
@@ -716,54 +720,100 @@ function render() {
   }).join('');
 }
 
-const _leafletMaps = {};
-
-function initDayMap(dayN) {
-  const d = days.find(x => x.n === dayN);
-  if (!d || !d.mapSpots || _leafletMaps[dayN]) return;
-  const el = document.getElementById('map-day' + dayN);
-  if (!el) return;
-  const map = L.map(el, { scrollWheelZoom: false });
-  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-  }).addTo(map);
-  const markers = d.mapSpots.map((s, idx) => {
-    const icon = L.divIcon({
-      className: '',
-      html: `<div style="background:#1d4560;color:#fff;border-radius:50%;width:26px;height:26px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)">${idx + 1}</div>`,
-      iconSize: [26, 26], iconAnchor: [13, 13]
-    });
-    return L.marker([s.lat, s.lon], { icon }).addTo(map).bindPopup(`<b>${s.name}</b>`);
+// ===== 地圖：MapLibre GL JS（底圖 OpenFreeMap，地形 AWS Terrain Tiles，皆免金鑰）=====
+const STYLE_URL = 'https://tiles.openfreemap.org/styles/positron';
+const COOP = {
+  'CooperativeGesturesHandler.WindowsHelpText': '按住 Ctrl 並滾動滑鼠滾輪來縮放地圖',
+  'CooperativeGesturesHandler.MacHelpText': '按住 ⌘ 並滾動來縮放地圖',
+  'CooperativeGesturesHandler.MobileHelpText': '用兩指移動地圖',
+};
+let _stylePromise = null;
+function loadStyle() {
+  if (!_stylePromise) _stylePromise = fetch(STYLE_URL).then(r => r.json()).then(customStyle);
+  return _stylePromise;
+}
+// 客製配色：暖白陸地、淡藍海水，加上地形陰影與 3D 地形
+function customStyle(st) {
+  const tint = {
+    background: ['background-color', '#f5f2ea'], water: ['fill-color', '#b9d4e2'], park: ['fill-color', '#e2ebd9'],
+    landcover_wood: ['fill-color', '#d6e4cf'], landuse_residential: ['fill-color', '#ece6da'],
+    building: ['fill-color', '#e8e0d2'], waterway: ['line-color', '#9fc3d6'],
+    water_name_point_label: ['text-color', '#3d6f8a'], water_name_line_label: ['text-color', '#3d6f8a'],
+  };
+  st.layers.forEach(l => { const t = tint[l.id]; if (t) { (l.paint = l.paint || {})[t[0]] = t[1]; } });
+  const zh = ['coalesce', ['get', 'name:zh-Hant'], ['get', 'name:zh'], ['get', 'name:latin'], ['get', 'name']];
+  ['label_country_1', 'label_country_2', 'label_country_3', 'label_state', 'label_city', 'label_city_capital']
+    .forEach(id => { const l = st.layers.find(x => x.id === id); if (l && l.layout) l.layout['text-field'] = zh; });
+  st.sources.dem = {
+    type: 'raster-dem', encoding: 'terrarium', tileSize: 256, maxzoom: 15,
+    tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],
+    attribution: '地形 © <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener noreferrer">Terrain Tiles on AWS</a>',
+  };
+  const hills = { id: 'hills', type: 'hillshade', source: 'dem', paint: {
+    'hillshade-exaggeration': 0.55, 'hillshade-shadow-color': '#4f6578', 'hillshade-highlight-color': '#ffffff',
+    'hillshade-accent-color': '#8aa0ae', 'hillshade-illumination-direction': 335 } };
+  const water = st.layers.find(l => l.id === 'water');
+  const waterTop = Object.assign({}, water, { id: 'water_top' });   // 蓋住海底地形的陰影
+  const at = st.layers.findIndex(l => l.id === 'waterway');
+  st.layers.splice(at, 0, hills, waterTop);
+  st.terrain = { source: 'dem', exaggeration: 1.4 };
+  return st;
+}
+async function makeMap(container, opts = {}) {
+  const style = structuredClone(await loadStyle());
+  const map = new maplibregl.Map({
+    container, style, center: [10, 62], zoom: 3, pitch: opts.pitch || 0, bearing: opts.bearing || 0,
+    maxPitch: 75, cooperativeGestures: true, locale: COOP, attributionControl: { compact: true },
   });
-
-  if (d.mapSpots.length > 1) {
-    const routeLatLngs = d.mapSpots.map(s => [s.lat, s.lon]);
-    const routeLine = L.polyline(routeLatLngs, {
-      color: '#1d4560', weight: 3, opacity: 0.6, dashArray: '1 8', lineCap: 'round'
-    }).addTo(map);
-    L.polylineDecorator(routeLine, {
-      patterns: [
-        { offset: '8%', repeat: '16%', symbol: L.Symbol.arrowHead({
-          pixelSize: 11, polygon: false,
-          pathOptions: { stroke: true, weight: 2.5, color: '#1d4560', opacity: 0.85 }
-        }) }
-      ]
-    }).addTo(map);
-  }
-
-  if (markers.length === 1) {
-    map.setView([markers[0].getLatLng().lat, markers[0].getLatLng().lng], 12);
-  } else if (markers.length > 1) {
-    map.fitBounds(L.featureGroup(markers).getBounds(), { padding: [24, 24] });
-  }
-  _leafletMaps[dayN] = map;
+  map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
+  return map;
+}
+function badge(txt, bg, size) {
+  const e = document.createElement('div');
+  e.className = 'ml-badge';
+  e.style.cssText = `background:${bg};width:${size}px;height:${size}px;font-size:${Math.round(size * 0.46)}px`;
+  e.textContent = txt;
+  return e;
+}
+function addMarker(map, p, txt, bg, size) {
+  return new maplibregl.Marker({ element: badge(txt, bg, size) }).setLngLat([p.lon, p.lat])
+    .setPopup(new maplibregl.Popup({ offset: size / 2 + 2, closeButton: false }).setText(p.name)).addTo(map);
+}
+function addRoute(map, pts) {
+  map.addSource('route', { type: 'geojson', data: { type: 'Feature', geometry: { type: 'LineString', coordinates: pts.map(p => [p.lon, p.lat]) } } });
+  map.addLayer({ id: 'route-line', type: 'line', source: 'route',
+    layout: { 'line-cap': 'round', 'line-join': 'round' },
+    paint: { 'line-color': '#1d4560', 'line-width': 3, 'line-opacity': 0.75, 'line-dasharray': [1, 2] } });
+}
+function fitPts(map, pts, padding, duration) {
+  if (pts.length === 1) { map.jumpTo({ center: [pts[0].lon, pts[0].lat], zoom: 11 }); return; }
+  const b = new maplibregl.LngLatBounds();
+  pts.forEach(p => b.extend([p.lon, p.lat]));
+  map.fitBounds(b, { padding, maxZoom: 12, duration: duration || 0 });
 }
 
+const _dayMaps = {};
+function initDayMap(n) {
+  const d = days.find(x => x.n === n);
+  const el = document.getElementById('map-day' + n);
+  if (!d || !d.mapSpots || !el || _dayMaps[n]) return;
+  _dayMaps[n] = (async () => {
+    const map = await makeMap(el, { pitch: 45 });
+    d.mapSpots.forEach((p, i) => addMarker(map, p, i + 1, '#1d4560', 26));
+    fitPts(map, d.mapSpots, { top: 50, right: 56, bottom: 90, left: 50 });
+    if (d.mapSpots.length > 1) map.on('load', () => addRoute(map, d.mapSpots));
+    return map;
+  })();
+}
+function destroyDayMap(n) {   // 收合時釋放 WebGL，避免展開太多天後超過瀏覽器上限
+  const p = _dayMaps[n]; delete _dayMaps[n];
+  if (p) p.then(m => m.remove());
+}
 function tog(i) {
-  document.getElementById('bd' + i).classList.toggle('open');
+  const open = document.getElementById('bd' + i).classList.toggle('open');
   document.getElementById('ch' + i).classList.toggle('open');
-  const dayN = days[i].n;
-  setTimeout(() => initDayMap(dayN), 50);
+  const n = days[i].n;
+  if (open) setTimeout(() => initDayMap(n), 50); else destroyDayMap(n);
 }
 
 
@@ -815,30 +865,42 @@ async function fetchRates() {
   }
   body.textContent='暫時無法取得匯率';
 }
-function initOverviewMap() {
-  const stays=[
-    {name:"奧斯陸（抵達）",lat:59.9139,lon:10.7522,mark:'✈'},
-    {name:"哈斯塔 Day2",lat:68.7986,lon:16.5415,mark:1},
-    {name:"羅弗敦漁屋 Day3–4",lat:67.9324,lon:13.0892,mark:2},
-    {name:"斯沃爾韋爾 Day5–6",lat:68.2342,lon:14.5683,mark:2},
-    {name:"奧斯陸 Day7",lat:59.9139,lon:10.7522,mark:1},
-    {name:"托爾斯港 Day8–10",lat:62.0085,lon:-6.7716,mark:3},
-    {name:"克拉克斯維克 Day11–12",lat:62.2266,lon:-6.5890,mark:2},
-    {name:"哥本哈根 Day13",lat:55.6761,lon:12.5683,mark:1},
-  ];
-  const map=L.map('overview-map',{scrollWheelZoom:false});
-  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
-  const markers=stays.map((s,i)=>L.marker([s.lat,s.lon],{icon:L.divIcon({className:'',iconSize:[28,28],iconAnchor:[14,14],
-    html:`<div style="background:${i?'#1d4560':'#c0392b'};color:#fff;border-radius:50%;width:28px;height:28px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35)">${s.mark}</div>`})})
-    .bindPopup(`<b>${s.name}</b>`));
-  markers.forEach((m,i)=>{ if (i) m.addTo(map); });
-  L.polyline(stays.map(s=>[s.lat,s.lon]),{color:'#1d4560',weight:2.5,opacity:.6,dashArray:'2 8'}).addTo(map);
-  map.fitBounds(L.featureGroup(markers).getBounds(),{padding:[28,28]});
+const OV = [
+  { name: '奧斯陸（抵達）', lat: 59.9139, lon: 10.7522, mark: '✈' },
+  { name: '哈斯塔 Day2', lat: 68.7986, lon: 16.5415, mark: 1, z: 8.5, b: 30 },
+  { name: '羅弗敦漁屋 Day3–4', lat: 67.9324, lon: 13.0892, mark: 2, z: 9.5, b: -25 },
+  { name: '斯沃爾韋爾 Day5–6', lat: 68.2342, lon: 14.5683, mark: 2, z: 9.5, b: 20 },
+  { name: '奧斯陸 Day7', lat: 59.9139, lon: 10.7522, mark: 1, z: 10, b: 15 },
+  { name: '托爾斯港 Day8–10', lat: 62.0085, lon: -6.7716, mark: 3, z: 9.5, b: -30 },
+  { name: '克拉克斯維克 Day11–12', lat: 62.2266, lon: -6.5890, mark: 2, z: 9.5, b: 25 },
+  { name: '哥本哈根 Day13', lat: 55.6761, lon: 12.5683, mark: 1, z: 10, b: 0 },
+];
+let _ovMap = null, _touring = false;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function initOverviewMap() {
+  const map = _ovMap = await makeMap(document.getElementById('overview-map'));
+  OV.forEach((p, i) => { if (i) addMarker(map, p, p.mark, '#1d4560', 28); });
+  fitPts(map, OV, { top: 70, right: 60, bottom: 100, left: 50 });
+  map.on('load', () => addRoute(map, OV));
+}
+async function toggleTour(btn) {
+  if (!_ovMap) return;
+  if (_touring) { _touring = false; _ovMap.stop(); return; }
+  _touring = true; btn.textContent = '■ 停止導覽';
+  for (const p of OV.slice(1)) {
+    if (!_touring) break;
+    _ovMap.flyTo({ center: [p.lon, p.lat], zoom: p.z, pitch: 62, bearing: p.b, speed: 0.7, curve: 1.5, essential: true });
+    await new Promise(r => _ovMap.once('moveend', r));
+    if (_touring) await sleep(1600);
+  }
+  _touring = false; btn.textContent = '▶ 空中導覽';
+  _ovMap.easeTo({ pitch: 0, bearing: 0, duration: 600 });
+  setTimeout(() => fitPts(_ovMap, OV, { top: 70, right: 60, bottom: 100, left: 50 }, 1200), 650);
 }
 render();
 showDates();
 fetchRates();
-window.addEventListener('load',initOverviewMap);
+window.addEventListener('load', initOverviewMap);
 </script>
 </body>
 </html>
