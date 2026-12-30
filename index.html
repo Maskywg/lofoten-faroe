@@ -284,6 +284,7 @@
   .meal-item { display: flex; gap: 5px; align-items: center; }
   .meal-label { font-weight: 500; color: var(--hint); font-size: 11px; }
 
+  .stay-tag { display:inline-block; margin-left:6px; padding:2px 9px; border-radius:20px; background:#fff3d6; color:#8a5a00; font-size:11px; letter-spacing:0; font-weight:600; }
   .hotel {
     font-size: 12px;
     color: var(--muted);
@@ -597,6 +598,11 @@ const shopping={"no": [{"tag": "food", "name": "鱈魚乾 Tørrfisk", "desc": "�
 const dayShoppingMap=Object.fromEntries(Object.entries({"4": "no", "6": "no", "8": "fo", "12": "fo", "13": "dk"}).map(([n,k])=>[n,shopping[k]]));
 const tagLabels={food:"🍴 食物",brand:"🛍 品牌",souvenir:"🎁 紀念品"};
 const dayTempMap={"2": [{"city": "奧斯陸／哈斯塔", "high": 18, "low": 10, "lat": 68.8, "lon": 16.54}], "3": [{"city": "羅弗敦", "high": 15, "low": 9, "lat": 68.15, "lon": 13.8}], "4": [{"city": "羅弗敦", "high": 15, "low": 9, "lat": 68.15, "lon": 13.8}], "5": [{"city": "羅弗敦", "high": 15, "low": 9, "lat": 68.15, "lon": 13.8}], "6": [{"city": "羅弗敦", "high": 15, "low": 9, "lat": 68.15, "lon": 13.8}], "7": [{"city": "奧斯陸", "high": 21, "low": 13, "lat": 59.91, "lon": 10.75}], "8": [{"city": "法羅群島", "high": 13, "low": 9, "lat": 62.01, "lon": -6.77}], "9": [{"city": "法羅群島", "high": 13, "low": 9, "lat": 62.01, "lon": -6.77}], "10": [{"city": "法羅群島", "high": 13, "low": 9, "lat": 62.01, "lon": -6.77}], "11": [{"city": "法羅群島", "high": 13, "low": 9, "lat": 62.01, "lon": -6.77}], "12": [{"city": "法羅群島", "high": 13, "low": 9, "lat": 62.01, "lon": -6.77}], "13": [{"city": "哥本哈根", "high": 21, "low": 14, "lat": 55.68, "lon": 12.57}], "14": [{"city": "哥本哈根", "high": 21, "low": 14, "lat": 55.68, "lon": 12.57}]};
+function stayTag(n) {
+  const g = [[[3,4],'羅弗敦漁屋'],[[5,6],'斯沃爾韋爾'],[[8,9,10],'托爾斯港'],[[11,12],'克拉克斯維克']].find(x => x[0].includes(n));
+  if (!g) return '';
+  return ` <span class="stay-tag">🔁 同一住宿・${g[1]} 第 ${g[0].indexOf(n)+1}／${g[0].length} 晚</span>`;
+}
 function renderHotel(h) {
   if (!Array.isArray(h)) return `<span>${h}</span>`;
   return h.map(n=>`<a href="https://maps.google.com/?q=${encodeURIComponent(n)}" target="_blank" rel="noopener noreferrer" style="color:var(--blue);text-decoration:none">${n} ↗</a>`).join(' 或 ')+' 或同級';
@@ -712,7 +718,7 @@ function render() {
           </div>
         </div>
         <div class="section">
-          <div class="section-label">住宿</div>
+          <div class="section-label">住宿${stayTag(d.n)}</div>
           <div class="hotel" style="line-height:1.8">${renderHotel(d.hotel)}</div>
         </div>
         ${shopHTML}
